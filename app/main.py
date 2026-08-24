@@ -21,15 +21,27 @@ DB_CHECK_TIMEOUT_SECONDS = 2.0
 async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
     scheduler = None
     settings = get_settings()
-    if settings.app_env != "test" and settings.scraper_enabled:
-        # Scheduler do scraper: fora de teste E explicitamente habilitado
-        # (evita extração acidental em dev/reload; multi-worker exige single-writer).
+    if settings.app_env != "test":
+        # Scheduler roda sempre fora de teste: o purge LGPD do histórico é
+        # obrigatório mesmo sem scraper; o job de extração só entra com
+        # SCRAPER_ENABLED=true (multi-worker exige single-writer).
         from app.scraper.scheduler import start_scheduler
 
-        scheduler = start_scheduler()
+        scheduler = start_scheduler(com_scraper=settings.scraper_enabled)
+
+    from app.agent.tools import close_agent_engine
+    from app.whatsapp.evolution_client import close_evolution_client
+    from app.whatsapp.worker import close_rate_limiter, start_worker, stop_worker
+
+    await start_worker()
     yield
+
+    await stop_worker()
+    await close_evolution_client()
+    await close_rate_limiter()
     if scheduler is not None:
         scheduler.shutdown(wait=False)
+    await close_agent_engine()
     await engine.dispose()
 
 
@@ -65,6 +77,14 @@ def create_app() -> FastAPI:
         database = await check_database()
         status = "ok" if database == "up" else "degraded"
         return {"status": status, "database": database}
+
+    from app.api.routes import api_router
+    from app.api.routes.agente import router as router_agente
+    from app.api.routes.webhook_evolution import router as router_webhook_evolution
+
+    app.include_router(api_router, prefix="/api")
+    app.include_router(router_agente, prefix="/api")
+    app.include_router(router_webhook_evolution, prefix="/api")
 
     return app
 

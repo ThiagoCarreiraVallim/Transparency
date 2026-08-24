@@ -1,21 +1,31 @@
 """Reexporta a Base declarativa e os modelos ORM da aplicação."""
 
-from app.analytics.models import DespesaFato, DimCategoria, DimOrgao
+from app.analytics.models import DimCategoria, DimOrgUnit, ExpenseFact
 from app.core.db import Base
+from app.models.conversa import ConversationMessage
 from app.scraper.models import (
-    DespesaStaging,
-    ExtracaoCheckpoint,
-    ExtracaoExecucao,
-    RawExtracao,
+    ContratoStaging,
+    DespesaDetalheStaging,
+    ExpenseStaging,
+    ExtractionCheckpoint,
+    ExtractionRun,
+    LicitacaoStaging,
+    RawExtraction,
+    ReceitaStaging,
 )
 
 __all__ = [
     "Base",
-    "DespesaFato",
-    "DespesaStaging",
+    "ContratoStaging",
+    "ConversationMessage",
+    "DespesaDetalheStaging",
     "DimCategoria",
-    "DimOrgao",
-    "ExtracaoCheckpoint",
-    "ExtracaoExecucao",
-    "RawExtracao",
+    "DimOrgUnit",
+    "ExpenseFact",
+    "ExpenseStaging",
+    "ExtractionCheckpoint",
+    "ExtractionRun",
+    "LicitacaoStaging",
+    "RawExtraction",
+    "ReceitaStaging",
 ]

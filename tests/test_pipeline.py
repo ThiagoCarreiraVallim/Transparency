@@ -44,7 +44,7 @@ async def integration_factory():
 
 
 @pytest.mark.integration
-async def test_run_extraction_idempotente(integration_factory):
+async def test_run_extraction_idempotent(integration_factory):
     factory = integration_factory
 
     metrics1 = await run_extraction(

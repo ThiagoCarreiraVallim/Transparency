@@ -15,18 +15,18 @@ CAMPOS_ESPERADOS = {
 }
 
 
-def test_fixture_raiz_e_array_de_objetos():
+def test_fixture_root_is_array_of_objects():
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
     assert isinstance(data, list), "Contrato quebrou: raiz deixou de ser lista JSON"
     assert len(data) > 0
     assert all(isinstance(r, dict) for r in data)
 
 
-def test_fixture_campos_batem_com_contrato():
+def test_fixture_fields_match_contract():
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
     chaves_unidas: set[str] = set()
-    for registro in data:
-        chaves_unidas |= set(registro)
+    for record in data:
+        chaves_unidas |= set(record)
 
     inesperadas = chaves_unidas - CAMPOS_ESPERADOS
     faltantes = CAMPOS_ESPERADOS - chaves_unidas
@@ -37,12 +37,12 @@ def test_fixture_campos_batem_com_contrato():
     )
 
 
-def test_fixture_tipos_dos_campos():
+def test_fixture_field_types():
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
-    for registro in data[:100]:  # amostra suficiente para detectar drift de tipo
-        assert isinstance(registro["orgao_descricao"], str)
-        for campo in ("vlr_empenhado", "vlr_liquidado", "vlr_pago"):
-            valor = registro[campo]
-            assert isinstance(valor, (int, float)) and not isinstance(valor, bool), (
-                f"{campo} mudou de tipo numérico para {type(valor).__name__}"
+    for record in data[:100]:  # amostra suficiente para detectar drift de tipo
+        assert isinstance(record["orgao_descricao"], str)
+        for field in ("vlr_empenhado", "vlr_liquidado", "vlr_pago"):
+            value = record[field]
+            assert isinstance(value, (int, float)) and not isinstance(value, bool), (
+                f"{field} mudou de tipo numérico para {type(value).__name__}"
             )

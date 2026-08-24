@@ -10,16 +10,16 @@ from sqlalchemy import literal_column, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.analytics.consolidation import consolidar
+from app.analytics.consolidation import consolidate
 from app.core.db import SessionFactory
 from app.scraper.client import CoplanClient
 from app.scraper.models import (
-    DespesaStaging,
-    ExtracaoCheckpoint,
-    ExtracaoExecucao,
-    RawExtracao,
+    ExpenseStaging,
+    ExtractionCheckpoint,
+    ExtractionRun,
+    RawExtraction,
 )
-from app.scraper.reports.despesas import REPORT_NAME, extract_despesas, transform_despesa
+from app.scraper.reports.despesas import REPORT_NAME, extract_expenses, transform_expense_row
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +31,7 @@ def _now() -> datetime:
 
 
 async def _upsert_page(session: AsyncSession, rows: list[dict[str, Any]]) -> tuple[int, int]:
-    """Upsert em lote de uma página; retorna ``(inseridos, atualizados)``.
+    """Upsert em lote de uma página; retorna ``(inserted, updated)``.
 
     Contagem via truque ``xmax`` do PostgreSQL: ``RETURNING (xmax = 0)`` é
     verdadeiro quando a linha foi inserida nesta transação — um UPDATE (como o
@@ -41,9 +41,9 @@ async def _upsert_page(session: AsyncSession, rows: list[dict[str, Any]]) -> tup
     if not rows:
         return 0, 0
 
-    stmt = pg_insert(DespesaStaging).values(rows)
+    stmt = pg_insert(ExpenseStaging).values(rows)
     stmt = stmt.on_conflict_do_update(
-        index_elements=[DespesaStaging.natural_key],
+        index_elements=[ExpenseStaging.natural_key],
         set_={
             "orgao_descricao": stmt.excluded.orgao_descricao,
             "vlr_empenhado": stmt.excluded.vlr_empenhado,
@@ -53,14 +53,14 @@ async def _upsert_page(session: AsyncSession, rows: list[dict[str, Any]]) -> tup
         },
     )
     inserted_flag = literal_column("(xmax = 0)")
-    result = await session.execute(stmt.returning(DespesaStaging.id, inserted_flag))
+    result = await session.execute(stmt.returning(ExpenseStaging.id, inserted_flag))
     flags = [bool(inserted) for _, inserted in result.all()]
-    inseridos = sum(flags)
-    return inseridos, len(flags) - inseridos
+    inserted = sum(flags)
+    return inserted, len(flags) - inserted
 
 
 def _transform_page(
-    registros: list[dict[str, Any]], *, ug_id: int, exercicio: int, mes: int
+    records: list[dict[str, Any]], *, ug_id: int, exercicio: int, mes: int
 ) -> list[dict[str, Any]]:
     """Transforma registros crus em linhas de staging.
 
@@ -70,17 +70,17 @@ def _transform_page(
     """
     occurrences: dict[str, int] = defaultdict(int)
     rows = []
-    for registro in registros:
+    for record in records:
         rows.append(
-            transform_despesa(
-                registro,
+            transform_expense_row(
+                record,
                 unidade_gestora_id=ug_id,
                 exercicio=exercicio,
                 mes=mes,
-                occurrence=occurrences[registro["orgao_descricao"]],
+                occurrence=occurrences[record["orgao_descricao"]],
             )
         )
-        occurrences[registro["orgao_descricao"]] += 1
+        occurrences[record["orgao_descricao"]] += 1
     return rows
 
 
@@ -92,6 +92,7 @@ async def run_extraction(
     client: CoplanClient | None = None,
     session_factory: async_sessionmaker[AsyncSession] | None = None,
     re_raise: bool = True,
+    consolidate_after: bool = True,
 ) -> dict[str, Any]:
     """Orquestra a extração completa de um mês: raw → transform → upsert.
 
@@ -100,7 +101,10 @@ async def run_extraction(
     ``error`` com traceback truncado; propaga apenas se ``re_raise`` (CLI),
     pois o scheduler deve seguir rodando.
 
-    Retorna métricas finais (status, páginas, registros, inseridos/atualizados).
+    ``consolidate_after=False`` pula a consolidação dimensional ao final (backfill
+    usa isso e consolida uma única vez no fim, evitando varreduras O(N) por mês).
+
+    Retorna métricas finais (status, páginas, registros, inserted/updated).
     """
     session_factory = session_factory or SessionFactory
     owns_client = client is None
@@ -108,8 +112,8 @@ async def run_extraction(
 
     # mes=None vira 0 no staging (coluna NOT NULL): extrair sem filtro de mês
     # usa o sentinel 0, mantendo a chave natural estável entre execuções.
-    mes_staging = mes or 0
-    execucao_id: int | None = None
+    staging_month = mes or 0
+    run_id: int | None = None
     metrics: dict[str, Any] = {
         "execucao_id": None,
         "status": "running",
@@ -119,10 +123,10 @@ async def run_extraction(
         "atualizados": 0,
     }
 
-    def _finish_values(status: str, erro: str | None = None) -> dict[str, Any]:
+    def _finish_values(status: str, error_text: str | None = None) -> dict[str, Any]:
         return {
             "status": status,
-            "erro": erro,
+            "erro": error_text,
             "paginas": metrics["paginas"],
             "registros_recebidos": metrics["registros_recebidos"],
             "inseridos": metrics["inseridos"],
@@ -132,27 +136,27 @@ async def run_extraction(
 
     try:
         async with session_factory() as session:
-            execucao = ExtracaoExecucao(
+            extraction_run = ExtractionRun(
                 relatorio=REPORT_NAME,
                 unidade_gestora_id=ug_id,
                 exercicio=exercicio,
                 mes=mes,
                 status="running",
             )
-            session.add(execucao)
+            session.add(extraction_run)
             await session.commit()
-            execucao_id = execucao.id
-            metrics["execucao_id"] = execucao_id
+            run_id = extraction_run.id
+            metrics["execucao_id"] = run_id
 
-            async for page in extract_despesas(client, ug_id, exercicio, mes):
-                page_number = page["pagina"]
+            async for page in extract_expenses(client, ug_id, exercicio, mes):
+                page_number = page["page"]
                 rows = _transform_page(
-                    page["registros"], ug_id=ug_id, exercicio=exercicio, mes=mes_staging
+                    page["records"], ug_id=ug_id, exercicio=exercicio, mes=staging_month
                 )
 
                 # Auditoria: payload bruto integral em raw_extracoes
                 session.add(
-                    RawExtracao(
+                    RawExtraction(
                         relatorio=REPORT_NAME,
                         unidade_gestora_id=ug_id,
                         exercicio=exercicio,
@@ -162,27 +166,27 @@ async def run_extraction(
                     )
                 )
 
-                inseridos, atualizados = await _upsert_page(session, rows)
+                inserted, updated = await _upsert_page(session, rows)
                 await session.commit()
 
                 metrics["paginas"] += 1
                 metrics["registros_recebidos"] += len(rows)
-                metrics["inseridos"] += inseridos
-                metrics["atualizados"] += atualizados
+                metrics["inseridos"] += inserted
+                metrics["atualizados"] += updated
                 logger.info(
-                    "UG=%d %d/%s página %d: %d registros (%d inseridos, %d atualizados)",
+                    "UG=%d %d/%s página %d: %d registros (%d inserted, %d updated)",
                     ug_id,
                     exercicio,
                     mes,
                     page_number,
                     len(rows),
-                    inseridos,
-                    atualizados,
+                    inserted,
+                    updated,
                 )
 
             # Checkpoint: último mês concluído com sucesso
             await session.execute(
-                pg_insert(ExtracaoCheckpoint)
+                pg_insert(ExtractionCheckpoint)
                 .values(
                     relatorio=REPORT_NAME,
                     unidade_gestora_id=ug_id,
@@ -192,17 +196,17 @@ async def run_extraction(
                 )
                 .on_conflict_do_update(
                     index_elements=[
-                        ExtracaoCheckpoint.relatorio,
-                        ExtracaoCheckpoint.unidade_gestora_id,
-                        ExtracaoCheckpoint.exercicio,
+                        ExtractionCheckpoint.relatorio,
+                        ExtractionCheckpoint.unidade_gestora_id,
+                        ExtractionCheckpoint.exercicio,
                     ],
                     set_={"ultimo_mes_ok": mes, "atualizado_em": _now()},
                 )
             )
 
             await session.execute(
-                update(ExtracaoExecucao)
-                .where(ExtracaoExecucao.id == execucao_id)
+                update(ExtractionRun)
+                .where(ExtractionRun.id == run_id)
                 .values(_finish_values("done"))
             )
             await session.commit()
@@ -211,16 +215,17 @@ async def run_extraction(
 
             # Consolidação é derivável do staging (fonte da verdade): falha
             # aqui loga e não derruba a extração.
-            try:
-                await consolidar(session_factory=session_factory)
-            except Exception:
-                logger.exception(
-                    "Consolidação pós-extração falhou; staging permanece a fonte da verdade"
-                )
+            if consolidate_after:
+                try:
+                    await consolidate(session_factory=session_factory)
+                except Exception:
+                    logger.exception(
+                        "Consolidação pós-extração falhou; staging permanece a fonte da verdade"
+                    )
 
             logger.info(
                 "extração UG=%d %d/%s concluída: %d páginas, %d registros "
-                "(%d inseridos, %d atualizados)",
+                "(%d inserted, %d updated)",
                 ug_id,
                 exercicio,
                 mes,
@@ -236,11 +241,11 @@ async def run_extraction(
         error_text = "".join(traceback.format_exception(exc))[-MAX_ERROR_LENGTH:]
         try:
             async with session_factory() as session:
-                if execucao_id is not None:
+                if run_id is not None:
                     await session.execute(
-                        update(ExtracaoExecucao)
-                        .where(ExtracaoExecucao.id == execucao_id)
-                        .values(_finish_values("error", erro=error_text))
+                        update(ExtractionRun)
+                        .where(ExtractionRun.id == run_id)
+                        .values(_finish_values("error", error_text=error_text))
                     )
                 await session.commit()
         except Exception:

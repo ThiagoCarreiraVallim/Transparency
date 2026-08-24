@@ -2,11 +2,11 @@
 
 import pytest
 
-from app.analytics.categorization import REGRAS, SEED_CATEGORIAS, classificar
+from app.analytics.categorization import CATEGORY_SEEDS, RULES, classify
 
 
 @pytest.mark.parametrize(
-    ("descricao", "esperado"),
+    ("description", "expected"),
     [
         # saude — cobre acento e caixa alta/baixa
         ("Secretaria Municipal de Saúde", "saude"),
@@ -33,8 +33,8 @@ from app.analytics.categorization import REGRAS, SEED_CATEGORIAS, classificar
         ("CREAS Municipal", "assistencia_social"),
         ("Assistência Social", "assistencia_social"),
         ("Ação Social do Município", "assistencia_social"),
-        # Limitação conhecida: "farmacêutica" não contém "farmacia"
-        ("Assistência Farmacêutica", "assistencia_social"),
+        # saude vence assistencia_social pela prioridade (keyword "farmaceutica")
+        ("Assistência Farmacêutica", "saude"),
         # seguranca
         ("Segurança Institucional", "seguranca"),
         ("GUARDA MUNICIPAL", "seguranca"),
@@ -58,15 +58,15 @@ from app.analytics.categorization import REGRAS, SEED_CATEGORIAS, classificar
         ("", "outras"),
     ],
 )
-def test_classificar(descricao: str, esperado: str) -> None:
-    assert classificar(descricao) == esperado
+def test_classify(description: str, expected: str) -> None:
+    assert classify(description) == expected
 
 
-def test_regras_tem_slugs_unicos() -> None:
-    slugs = [slug for slug, _ in REGRAS]
+def test_rules_have_unique_slugs() -> None:
+    slugs = [slug for slug, _ in RULES]
     assert len(slugs) == len(set(slugs))
 
 
-def test_seed_cobre_todas_as_regras_mais_outras() -> None:
-    slugs_seed = {slug for _, slug, _ in SEED_CATEGORIAS}
-    assert slugs_seed == {slug for slug, _ in REGRAS} | {"outras"}
+def test_seed_covers_all_rules_plus_others() -> None:
+    slugs_seed = {slug for _, slug, _ in CATEGORY_SEEDS}
+    assert slugs_seed == {slug for slug, _ in RULES} | {"outras"}

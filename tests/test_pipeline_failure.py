@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 import app.models  # noqa: F401 - registra os modelos na metadata
 from app.core.db import Base
 from app.scraper.client import CoplanClient
-from app.scraper.models import ExtracaoCheckpoint, ExtracaoExecucao
+from app.scraper.models import ExtractionCheckpoint, ExtractionRun
 from app.scraper.pipeline import run_extraction
 
 INTEGRATION_DB_URL = "postgresql+asyncpg://transparency:transparency@localhost:5433/transparency"
@@ -22,7 +22,7 @@ UG_FANTASMA = 99  # isolado dos dados reais
 EXERCICIO, MES = 2099, 1
 
 CLEAN_SQL = text(
-    "DELETE FROM extracao_execucoes WHERE unidade_gestora_id = :ug AND exercicio = :ano"
+    "DELETE FROM extracao_execucoes WHERE unidade_gestora_id = :ug AND exercicio IN (:ano, :ano2)"
 )
 
 
@@ -36,20 +36,24 @@ async def integration_factory():
     try:
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
-            await conn.execute(CLEAN_SQL, {"ug": UG_FANTASMA, "ano": EXERCICIO})
+            await conn.execute(
+                CLEAN_SQL, {"ug": UG_FANTASMA, "ano": EXERCICIO, "ano2": EXERCICIO + 1}
+            )
     except SQLAlchemyError:
         await engine.dispose()
         pytest.skip("Postgres local (5433) indisponível para teste de integração")
     factory = async_sessionmaker(engine, expire_on_commit=False)
     yield factory
     async with factory() as session:
-        await session.execute(CLEAN_SQL, {"ug": UG_FANTASMA, "ano": EXERCICIO})
+        await session.execute(
+            CLEAN_SQL, {"ug": UG_FANTASMA, "ano": EXERCICIO, "ano2": EXERCICIO + 1}
+        )
         await session.commit()
     await engine.dispose()
 
 
 @pytest.mark.integration
-async def test_falha_persistente_marca_error_e_nao_avanca_checkpoint(integration_factory):
+async def test_persistent_failure_marks_error_and_freezes_checkpoint(integration_factory):
     factory = integration_factory
     client = CoplanClient(
         min_interval=0,
@@ -73,10 +77,10 @@ async def test_falha_persistente_marca_error_e_nao_avanca_checkpoint(integration
     assert metrics["status"] == "error"
 
     async with factory() as session:
-        execucao = (
+        run_row = (
             (
                 await session.execute(
-                    select(ExtracaoExecucao).where(ExtracaoExecucao.id == metrics["execucao_id"])
+                    select(ExtractionRun).where(ExtractionRun.id == metrics["execucao_id"])
                 )
             )
             .scalars()
@@ -84,21 +88,21 @@ async def test_falha_persistente_marca_error_e_nao_avanca_checkpoint(integration
         )
         checkpoint = (
             await session.execute(
-                select(ExtracaoCheckpoint).where(
-                    ExtracaoCheckpoint.unidade_gestora_id == UG_FANTASMA,
-                    ExtracaoCheckpoint.exercicio == EXERCICIO,
+                select(ExtractionCheckpoint).where(
+                    ExtractionCheckpoint.unidade_gestora_id == UG_FANTASMA,
+                    ExtractionCheckpoint.exercicio == EXERCICIO,
                 )
             )
         ).first()
 
-    assert execucao.status == "error"
-    assert execucao.erro is not None and len(execucao.erro) > 0
-    assert execucao.finalizado_em is not None
+    assert run_row.status == "error"
+    assert run_row.erro is not None and len(run_row.erro) > 0
+    assert run_row.finalizado_em is not None
     assert checkpoint is None, "checkpoint não deve avançar em falha"
 
 
 @pytest.mark.integration
-async def test_erro_registrado_nao_impede_execucao_posterior(integration_factory):
+async def test_recorded_error_does_not_block_later_execution(integration_factory):
     """Após uma falha, uma execução bem-sucedida funciona normalmente."""
     factory = integration_factory
     client_fail = CoplanClient(

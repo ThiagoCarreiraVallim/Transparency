@@ -2,19 +2,19 @@
 
 from app.scraper.client import CoplanClient, PortalApiError
 from app.scraper.models import (
-    DespesaStaging,
-    ExtracaoCheckpoint,
-    ExtracaoExecucao,
-    RawExtracao,
+    ExpenseStaging,
+    ExtractionCheckpoint,
+    ExtractionRun,
+    RawExtraction,
 )
 from app.scraper.pipeline import run_extraction
 
 __all__ = [
     "CoplanClient",
-    "DespesaStaging",
-    "ExtracaoCheckpoint",
-    "ExtracaoExecucao",
+    "ExpenseStaging",
+    "ExtractionCheckpoint",
+    "ExtractionRun",
     "PortalApiError",
-    "RawExtracao",
+    "RawExtraction",
     "run_extraction",
 ]

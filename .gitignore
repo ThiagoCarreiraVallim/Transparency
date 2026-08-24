@@ -1,7 +1,17 @@
-.venv/
+# Python
 __pycache__/
-.env
 *.pyc
+.venv/
+dist/
+build/
+
+# Ambientes/segredos
+.env
+
+# Ferramentas
 .pytest_cache/
 .ruff_cache/
-dist/
+.opencode/
+
+# SO
+.DS_Store

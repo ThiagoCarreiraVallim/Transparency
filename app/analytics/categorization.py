@@ -1,22 +1,22 @@
 """Classificador keyword-based de descrições de órgãos em categorias analíticas.
 
 Cada categoria tem uma tupla de palavras-chave avaliadas por substring sobre a
-descrição normalizada (minúsculas, sem acentos). A ordem de :data:`REGRAS`
+descrição normalizada (minúsculas, sem acentos). A ordem de :data:`RULES`
 define a prioridade: vence a primeira categoria com qualquer palavra-chave
 presente.
 
 Limitação conhecida: descrições genéricas (ex.: ``ENCARGOS ESPECIAIS``,
 ``DESPESAS``) não contêm pistas lexicais e caem em ``outras``. As regras são
-incrementáveis — basta estender :data:`REGRAS` com novos pares
+incrementáveis — basta estender :data:`RULES` com novos pares
 (categoria, palavras-chave) ou acrescentar termos a uma tupla existente.
 """
 
 import unicodedata
 
-CATEGORIA_OUTRAS = "outras"
+OTHER_CATEGORY = "outras"
 
-REGRAS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("saude", ("saude", "hospital", "farmacia", "medicamento", "atencao basica")),
+RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("saude", ("saude", "hospital", "farmacia", "farmaceutica", "medicamento", "atencao basica")),
     ("educacao", ("educacao", "escola", "ensino", "professor", "creche", "merenda")),
     (
         "infraestrutura",
@@ -36,11 +36,14 @@ REGRAS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "precatorio",
         ),
     ),
+    # v2: elementos de despesa de comunicação institucional caem em marketing
+    # (ex.: "Publicidade e Propaganda", "Serviços de Publicidade Institucional").
+    ("marketing", ("publicidade", "propaganda", "midia", "divulgacao", "campanha")),
 )
 
 
 # Seed fixo (id estáveis): usado pela migration e, defensivamente, pelo consolidar.
-SEED_CATEGORIAS: tuple[tuple[int, str, str], ...] = (
+CATEGORY_SEEDS: tuple[tuple[int, str, str], ...] = (
     (1, "saude", "Saúde"),
     (2, "educacao", "Educação"),
     (3, "infraestrutura", "Infraestrutura"),
@@ -49,23 +52,24 @@ SEED_CATEGORIAS: tuple[tuple[int, str, str], ...] = (
     (6, "cultura_esporte", "Cultura e Esporte"),
     (7, "administracao", "Administração"),
     (8, "outras", "Outras"),
+    (9, "marketing", "Marketing"),
 )
 
 
-def _normalizar(texto: str) -> str:
+def _normalize(text: str) -> str:
     """Minúsculas sem acentos (NFD descarta as marcas diacríticas)."""
-    decomposto = unicodedata.normalize("NFD", texto)
-    return "".join(c for c in decomposto if not unicodedata.combining(c)).lower()
+    decomposed = unicodedata.normalize("NFD", text)
+    return "".join(c for c in decomposed if not unicodedata.combining(c)).lower()
 
 
-def classificar(descricao: str) -> str:
+def classify(description: str) -> str:
     """Retorna o slug da categoria para uma descrição de órgão/projeto.
 
     Função pura; comparação case/acento-insensitive por substring seguindo a
-    prioridade de :data:`REGRAS`. Sem correspondência → ``outras``.
+    prioridade de :data:`RULES`. Sem correspondência → ``outras``.
     """
-    normalizado = _normalizar(descricao)
-    for slug, palavras_chave in REGRAS:
-        if any(palavra in normalizado for palavra in palavras_chave):
+    normalized = _normalize(description)
+    for slug, keywords in RULES:
+        if any(keyword in normalized for keyword in keywords):
             return slug
-    return CATEGORIA_OUTRAS
+    return OTHER_CATEGORY

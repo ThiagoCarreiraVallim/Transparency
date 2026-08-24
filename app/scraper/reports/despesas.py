@@ -14,12 +14,12 @@ logger = logging.getLogger(__name__)
 
 REPORT_NAME = "despesas_v1"
 
-MAX_DESCRICAO_LEN = 500
+MAX_DESCRIPTION_LEN = 500
 # Teto plausível para valores de orçamento municipal; acima disso trata como
 # dado corrompido (a API devolve floats não-confiáveis).
-VALOR_LIMITE = Decimal(10) ** 12
+VALUE_LIMIT = Decimal(10) ** 12
 
-UNIDADES_GESTORAS: dict[int, str] = {
+MANAGING_UNITS: dict[int, str] = {
     1: "PREFEITURA",
     4: "PREVI SINOP",
     5: "AGER SINOP",
@@ -27,11 +27,11 @@ UNIDADES_GESTORAS: dict[int, str] = {
 }
 
 
-def _clean_str(value: Any) -> str:
+def _clean_text(value: Any) -> str:
     """Normaliza strings: strip, colapso de espaços e truncamento defensivo."""
     if value is None:
         return ""
-    return " ".join(str(value).split())[:MAX_DESCRICAO_LEN]
+    return " ".join(str(value).split())[:MAX_DESCRIPTION_LEN]
 
 
 def _to_decimal(value: Any) -> Decimal:
@@ -58,7 +58,7 @@ def _to_decimal(value: Any) -> Decimal:
     if not d.is_finite():  # NaN / Infinity / -Infinity
         logger.warning("valor não finito tratado como 0.00: %r", str(value)[:50])
         return Decimal("0.00")
-    if abs(d) > VALOR_LIMITE:
+    if abs(d) > VALUE_LIMIT:
         logger.warning("valor fora de faixa tratado como 0.00: %r", str(value)[:50])
         return Decimal("0.00")
     return d.quantize(Decimal("0.01"))
@@ -88,7 +88,7 @@ def build_natural_key(
     unidade_gestora_id: int,
     exercicio: int,
     mes: int,
-    registro_normalizado: dict[str, Any],
+    normalized_record: dict[str, Any],
     occurrence: int = 0,
 ) -> str:
     """Hash sha256 estável dos campos-chave do registro.
@@ -104,7 +104,7 @@ def build_natural_key(
             "ug": unidade_gestora_id,
             "exercicio": exercicio,
             "mes": mes,
-            "registro": registro_normalizado,
+            "registro": normalized_record,
             "occurrence": occurrence,
         },
         sort_keys=True,
@@ -115,8 +115,8 @@ def build_natural_key(
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
-def transform_despesa(
-    registro_raw: dict[str, Any],
+def transform_expense_row(
+    raw_record: dict[str, Any],
     *,
     unidade_gestora_id: int,
     exercicio: int,
@@ -124,28 +124,28 @@ def transform_despesa(
     occurrence: int = 0,
 ) -> dict[str, Any]:
     """Converte um registro cru da API na linha normalizada do staging."""
-    normalizado = {
-        "orgao_descricao": _clean_str(registro_raw.get("orgao_descricao")),
-        "vlr_empenhado": _to_decimal(registro_raw.get("vlr_empenhado")),
-        "vlr_liquidado": _to_decimal(registro_raw.get("vlr_liquidado")),
-        "vlr_pago": _to_decimal(registro_raw.get("vlr_pago")),
+    normalized = {
+        "orgao_descricao": _clean_text(raw_record.get("orgao_descricao")),
+        "vlr_empenhado": _to_decimal(raw_record.get("vlr_empenhado")),
+        "vlr_liquidado": _to_decimal(raw_record.get("vlr_liquidado")),
+        "vlr_pago": _to_decimal(raw_record.get("vlr_pago")),
     }
     return {
         "unidade_gestora_id": unidade_gestora_id,
         "exercicio": exercicio,
         "mes": mes,
-        **normalizado,
+        **normalized,
         "natural_key": build_natural_key(
             unidade_gestora_id=unidade_gestora_id,
             exercicio=exercicio,
             mes=mes,
-            registro_normalizado=normalizado,
+            normalized_record=normalized,
             occurrence=occurrence,
         ),
     }
 
 
-async def extract_despesas(
+async def extract_expenses(
     client: CoplanClient,
     ug_id: int,
     exercicio: int,
@@ -153,7 +153,12 @@ async def extract_despesas(
 ) -> AsyncGenerator[dict[str, Any]]:
     """Extrai ``despesas_v1`` página a página (delega paginação ao client).
 
-    Yield dicts ``{"pagina", "payload", "registros"}``: o payload bruto é
+    Granularidade mínima da API é o MÊS: ``data_inicial``/``data_final``
+    existem no schema oficial, porém a implementação real exige ``mes`` e
+    ignora as datas (verificado empiricamente em 2026-08: respostas com e
+    sem datas são byte-idênticas). Não adianta tentar filtro por dia.
+
+    Yield dicts ``{"page", "payload", "records"}``: o payload bruto é
     repassado intacto para auditoria em ``raw_extracoes`` e os registros já
     saem normalizados como lista de dicts.
     """
@@ -166,16 +171,16 @@ async def extract_despesas(
         payload["mes"] = mes
 
     logger.info(
-        "extract_despesas: UG=%s (%s) exercicio=%d mes=%s",
+        "extract_expenses: UG=%s (%s) exercicio=%d mes=%s",
         ug_id,
-        UNIDADES_GESTORAS.get(ug_id, "?"),
+        MANAGING_UNITS.get(ug_id, "?"),
         exercicio,
         mes,
     )
 
     async for page, data in client.iter_pages(REPORT_NAME, payload):
         yield {
-            "pagina": page,
+            "page": page,
             "payload": data,
-            "registros": client.extract_records(data),
+            "records": client.extract_records(data),
         }

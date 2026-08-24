@@ -1,0 +1,74 @@
+{
+  "gxValues": [
+    {
+      "CmpContext": "",
+      "IsMasterPage": "false",
+      "AV28pagina_atual": "1",
+      "AV36total_registros": "4",
+      "AV29qtd_paginas_disponiveis": "1",
+      "AV57isParcial": false,
+      "AV32sdt_contratos": [
+        {
+          "contrato_id": 9001,
+          "contrato_num_ano": "00000001/2025",
+          "contrato_situacao": 3,
+          "contrato_situacao_str": "CONCLUÍDO",
+          "contrato_vig_ini": "0000-00-00",
+          "contrato_vig_fim": null,
+          "contrato_tipo": 0,
+          "contrato_tipo_str": "",
+          "contrato_fornecedor_nome": "",
+          "contrato_valor": 0,
+          "contrato_objetivo": null,
+          "contrato_aditivo_vig": "0000-00-00",
+          "contrato_fornecedor_cpf_cnpj": ""
+        },
+        {
+          "contrato_id": 9002,
+          "contrato_num_ano": "00000002/2025",
+          "contrato_situacao": null,
+          "contrato_situacao_str": null,
+          "contrato_vig_ini": "2025-03-10",
+          "contrato_vig_fim": "2026-03-09",
+          "contrato_tipo": 5,
+          "contrato_tipo_str": "05 - Obra",
+          "contrato_fornecedor_nome": "FORNECEDOR TESTE LTDA",
+          "contrato_valor": -123.456,
+          "contrato_objetivo": "OBJETO DE TESTE COM   ESPAÇOS IRREGULARES",
+          "contrato_aditivo_vig": "2027-01-31",
+          "contrato_fornecedor_cpf_cnpj": "00.000.000/0001-91"
+        },
+        {
+          "contrato_id": 9003,
+          "contrato_num_ano": "00000002/2025",
+          "contrato_situacao": 0,
+          "contrato_situacao_str": "EM EXECUÇÃO",
+          "contrato_vig_ini": "2025-06-01",
+          "contrato_vig_fim": "2025-12-31",
+          "contrato_tipo": 2,
+          "contrato_tipo_str": "02 - Compra",
+          "contrato_fornecedor_nome": "SEGUNDO FORNECEDOR ME",
+          "contrato_valor": 1234567.891,
+          "contrato_objetivo": "NUMERO ANO DUPLICADO: identidade vem do portal_id",
+          "contrato_aditivo_vig": "data inválida",
+          "contrato_fornecedor_cpf_cnpj": "11.222.333/0001-81"
+        },
+        {
+          "contrato_id": "9004",
+          "contrato_num_ano": "00000004/2025",
+          "contrato_situacao": 4,
+          "contrato_situacao_str": "PARALISADO",
+          "contrato_vig_ini": "2025-02-01",
+          "contrato_vig_fim": "2025-08-31",
+          "contrato_tipo": 9,
+          "contrato_tipo_str": "09 - Locação de software",
+          "contrato_fornecedor_nome": "SOFTWARE SA",
+          "contrato_valor": "R$ 98.765,43",
+          "contrato_objetivo": "VALOR EM STRING BR E ID COMO STRING",
+          "contrato_aditivo_vig": "",
+          "contrato_fornecedor_cpf_cnpj": "44.555.666/0001-20"
+        }
+      ]
+    }
+  ]
+}

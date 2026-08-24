@@ -5,13 +5,21 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /srv/transparency
 
-COPY pyproject.toml ./
+# Lockfile garante builds reproduzíveis (mesmas versões do uv.lock).
+COPY pyproject.toml uv.lock ./
+RUN pip install --no-cache-dir uv && uv sync --frozen --no-dev --no-install-project --extra scraping && uv run --no-sync playwright install --with-deps chromium
+
 COPY app ./app
-RUN pip install --no-cache-dir .
+COPY alembic ./alembic
+COPY alembic.ini ./
+COPY scripts ./scripts
+COPY docker/entrypoint.sh ./entrypoint.sh
+ENV PATH="/srv/transparency/.venv/bin:$PATH"
+RUN uv sync --frozen --no-dev --extra scraping && chmod +x entrypoint.sh
 
 RUN useradd --create-home appuser
 USER appuser
 
 EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+ENTRYPOINT ["./entrypoint.sh"]

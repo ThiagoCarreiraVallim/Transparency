@@ -1,0 +1,81 @@
+{
+  "gxProps": [
+    {
+      "CmpContext": "",
+      "IsMasterPage": "false",
+      "TB_GRID": {
+        "Caption": "<table id=\"example_tree\" class=\"tablePrincipal\"><thead><tr><th>Código</th><th>Descrição</th><th>Valor Orçado Anual</th><th>Valor Até Mês</th><th>Valor no Mês</th><th>Valor a Arrecadar</th><th>%</th></tr></thead><tbody></tbody></table>"
+      }
+    }
+  ],
+  "gxHiddens": { "GX_CMP_OBJS": {} },
+  "gxValues": [
+    {
+      "CmpContext": "",
+      "IsMasterPage": "false",
+      "AV11index": "1",
+      "AV19sdt_receitas": [
+        {
+          "especificacao_receita_codigo": "10000000000000",
+          "especificacao_receita_cod_masc": "1.0.0.0.00.0.0.00.00.00",
+          "especificacao_receita_desc": "RECEITAS CORRENTES",
+          "especificacao_receita_pai": "00000000000000",
+          "valor_orcado": 1027709417.92,
+          "valor_ate_mes": 96242072.23,
+          "valor_mes": 96242072.23,
+          "valor_a_arrecadar": 931467345.69,
+          "percent": 9.36,
+          "grau": 1,
+          "fonte_recurso_codigo": "",
+          "fonte_recurso_descricao": ""
+        },
+        {
+          "especificacao_receita_codigo": "11125001000000",
+          "especificacao_receita_cod_masc": "1.1.1.2.50.0.1.00.00.00",
+          "especificacao_receita_desc": "IMPOSTO SOBRE A PROPRIEDADE PREDIAL E TERRITORIAL URBANA - PRINCIPAL",
+          "especificacao_receita_pai": "11120000000000",
+          "valor_orcado": 85039267.25,
+          "valor_ate_mes": 17591.92,
+          "valor_mes": 17591.92,
+          "valor_a_arrecadar": 85021675.33,
+          "percent": 0.02,
+          "grau": 7,
+          "fonte_recurso_codigo": "",
+          "fonte_recurso_descricao": ""
+        },
+        {
+          "especificacao_receita_codigo": "11125001000000_001",
+          "especificacao_receita_cod_masc": "Fonte de Recurso:",
+          "especificacao_receita_desc": "15000000000 - RECURSO LIVRE",
+          "especificacao_receita_pai": "11125001000000",
+          "valor_orcado": 85039267.25,
+          "valor_ate_mes": 17591.92,
+          "valor_mes": 17591.92,
+          "valor_a_arrecadar": 85021675.33,
+          "percent": 0.02,
+          "grau": 8,
+          "fonte_recurso_codigo": "",
+          "fonte_recurso_descricao": ""
+        },
+        {
+          "especificacao_receita_codigo": "19900000000000",
+          "especificacao_receita_cod_masc": "1.9.9.0.00.0.0.00.00.00",
+          "especificacao_receita_desc": "DEDUÇÕES DO FUNDEB",
+          "especificacao_receita_pai": "11000000000000",
+          "valor_orcado": null,
+          "valor_ate_mes": "",
+          "valor_mes": -12.345,
+          "valor_a_arrecadar": "não numérico",
+          "percent": null,
+          "grau": null,
+          "fonte_recurso_codigo": "",
+          "fonte_recurso_descricao": ""
+        }
+      ]
+    }
+  ],
+  "gxMessages": { "MAIN": [] },
+  "gxComponents": {},
+  "gxGrids": [],
+  "gxCommands": []
+}
