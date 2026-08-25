@@ -27,7 +27,7 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
         # SCRAPER_ENABLED=true (multi-worker exige single-writer).
         from app.scraper.scheduler import start_scheduler
 
-        scheduler = start_scheduler(com_scraper=settings.scraper_enabled)
+        scheduler = start_scheduler(with_scraper=settings.scraper_enabled)
 
     from app.agent.tools import close_agent_engine
     from app.whatsapp.evolution_client import close_evolution_client

@@ -6,6 +6,8 @@ Uso:
     python -m app.scraper.cli extract-despesas-detalhe --ug 1 --ano 2025 --mes 1
     python -m app.scraper.cli extract-contratos --ug 1 --ano 2025
     python -m app.scraper.cli extract-licitacoes --ug 1 --ano 2025
+    python -m app.scraper.cli extract-remuneracao --ug 6 --ano 2026
+    python -m app.scraper.cli extract-folha --ug 6 --ano 2025 --mes 7
     python -m app.scraper.cli backfill --ug 1 --ano-ini 2023 --ano-fim 2025
     python -m app.scraper.cli status
     python -m app.scraper.cli consolidate
@@ -25,8 +27,10 @@ from app.scraper.models import ExtractionRun
 from app.scraper.pipeline import run_extraction
 from app.scraper.pipeline_contratos import run_extraction_contratos
 from app.scraper.pipeline_despesas_detalhe import run_extraction_despesas_detalhe
+from app.scraper.pipeline_folha import run_extraction_folha
 from app.scraper.pipeline_licitacoes import run_extraction_licitacoes
 from app.scraper.pipeline_receitas import run_extraction_receitas
+from app.scraper.pipeline_remuneracao import run_extraction_remuneracao
 from app.scraper.reports.despesas import MANAGING_UNITS
 
 logger = logging.getLogger(__name__)
@@ -69,6 +73,22 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     extract_lic.add_argument("--ug", type=int, required=True, choices=sorted(MANAGING_UNITS))
     extract_lic.add_argument("--ano", type=int, required=True)
+
+    extract_rem = sub.add_parser(
+        "extract-remuneracao",
+        help="Extrai a tabela salarial (cargos) vigente da UG; sem filtro de mês "
+        "(via browser)",
+    )
+    extract_rem.add_argument("--ug", type=int, required=True, choices=sorted(MANAGING_UNITS))
+    extract_rem.add_argument("--ano", type=int, required=True)
+
+    extract_fol = sub.add_parser(
+        "extract-folha",
+        help="Extrai a folha de pagamento individual de um mês/competência (via browser)",
+    )
+    extract_fol.add_argument("--ug", type=int, required=True, choices=sorted(MANAGING_UNITS))
+    extract_fol.add_argument("--ano", type=int, required=True)
+    extract_fol.add_argument("--mes", type=int, required=True, choices=range(1, 13))
 
     backfill = sub.add_parser("backfill", help="Extrai todos os meses dos anos informados")
     backfill.add_argument("--ug", type=int, required=True, choices=sorted(MANAGING_UNITS))
@@ -125,6 +145,26 @@ async def _cmd_extract_licitacoes(args: argparse.Namespace) -> int:
     metrics = await run_extraction_licitacoes(args.ug, args.ano)
     print(
         f"[{metrics['status']}] licitações UG={args.ug}/{args.ano} — "
+        f"páginas={metrics['paginas']} registros={metrics['registros_recebidos']} "
+        f"inseridos={metrics['inseridos']} atualizados={metrics['atualizados']}"
+    )
+    return 0 if metrics["status"] == "done" else 1
+
+
+async def _cmd_extract_remuneracao(args: argparse.Namespace) -> int:
+    metrics = await run_extraction_remuneracao(args.ug, args.ano)
+    print(
+        f"[{metrics['status']}] remuneracao UG={args.ug}/{args.ano} — "
+        f"páginas={metrics['paginas']} registros={metrics['registros_recebidos']} "
+        f"inseridos={metrics['inseridos']} atualizados={metrics['atualizados']}"
+    )
+    return 0 if metrics["status"] == "done" else 1
+
+
+async def _cmd_extract_folha(args: argparse.Namespace) -> int:
+    metrics = await run_extraction_folha(args.ug, args.ano, args.mes)
+    print(
+        f"[{metrics['status']}] folha UG={args.ug} {args.mes:02d}/{args.ano} — "
         f"páginas={metrics['paginas']} registros={metrics['registros_recebidos']} "
         f"inseridos={metrics['inseridos']} atualizados={metrics['atualizados']}"
     )
@@ -218,6 +258,8 @@ def main(argv: list[str] | None = None) -> int:
         "extract-despesas-detalhe": _cmd_extract_despesas_detalhe,
         "extract-contratos": _cmd_extract_contratos,
         "extract-licitacoes": _cmd_extract_licitacoes,
+        "extract-remuneracao": _cmd_extract_remuneracao,
+        "extract-folha": _cmd_extract_folha,
         "backfill": _cmd_backfill,
         "status": _cmd_status,
         "consolidate": _cmd_consolidate,

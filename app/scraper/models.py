@@ -262,6 +262,89 @@ class ContratoStaging(Base):
     )
 
 
+class RemuneracaoStaging(Base):
+    """Tabela flat de cargos da grade ``gxProps[*].TB_GRID.Caption`` do
+    relatório tabela_remuneracao_v2.
+
+    Schema REAL (recon R2 2026-08-26): a tela é a TABELA SALARIAL da UG — um
+    cargo por linha com situação, sem filtro de mês/exercício (snapshot
+    vigente). A remuneração individual por servidor está em folha_pagamento_v2.
+    Identidade via ``portal_id``, extraído do link do popup de detalhe
+    (``tabela_remuneracao_detalhe_v2?<id>``), onde vivem classe/nível/valor.
+    """
+
+    __tablename__ = "remuneracao_staging"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    unidade_gestora_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    portal_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    cargo_codigo: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    cargo_nome: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    situacao: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    natural_key: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    atualizado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+    __table_args__ = (
+        Index("ix_remuneracao_staging_ug", "unidade_gestora_id"),
+        Index("ix_remuneracao_staging_portal_id", "portal_id"),
+    )
+
+
+class FolhaStaging(Base):
+    """Tabela flat de servidores da grade ``gxProps[*].TB_GRID.Caption`` do
+    relatório folha_pagamento_v2.
+
+    Schema REAL (recon R2 2026-08-26): a folha completa da competência chega
+    em UMA resposta AJAX (sem paginação); o SDT ``AV21sdt_folha_pagamento_item``
+    só traz a primeira linha e a listagem vive no HTML de TB_GRID.Caption —
+    nome, cargo, três valores e status; o link de detalhamento fornece
+    ``competencia_id``, ``folha_mensal_id`` (identidade do registro),
+    ``servidor_id`` e matrícula. Dado público por publicação legal: mantém-se o
+    nome; nenhum documento pessoal além do que o portal expõe.
+    """
+
+    __tablename__ = "folha_staging"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    unidade_gestora_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    exercicio: Mapped[int] = mapped_column(Integer, nullable=False)
+    mes: Mapped[int] = mapped_column(Integer, nullable=False)
+    competencia_portal_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    portal_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    servidor_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    matricula: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    servidor_nome: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    cargo: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    status: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    vlr_proventos: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    vlr_descontos: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    vlr_liquido: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    natural_key: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    atualizado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "vlr_proventos BETWEEN -999999999999.99 AND 999999999999.99",
+            name="ck_folha_vlr_proventos",
+        ),
+        CheckConstraint(
+            "vlr_descontos BETWEEN -999999999999.99 AND 999999999999.99",
+            name="ck_folha_vlr_descontos",
+        ),
+        CheckConstraint(
+            "vlr_liquido BETWEEN -999999999999.99 AND 999999999999.99",
+            name="ck_folha_vlr_liquido",
+        ),
+        Index("ix_folha_staging_ug_exercicio", "unidade_gestora_id", "exercicio"),
+        Index("ix_folha_staging_exercicio_mes", "exercicio", "mes"),
+        Index("ix_folha_staging_servidor_id", "servidor_id"),
+    )
+
+
 class LicitacaoStaging(Base):
     """Tabela flat espelhando o SDT ``AV17sdt_licitacoes`` do relatório licitacoes_v2.
 

@@ -24,7 +24,12 @@ from app.core.config import get_settings
 def _already_exists(body: str) -> bool:
     """Evolution responde 403/409 com mensagens distintas quando existe."""
     body = body.lower()
-    return "already exist" in body or "já exist" in body or "sucesso" in body
+    return (
+        "already exist" in body
+        or "já exist" in body
+        or "sucesso" in body
+        or "already in use" in body
+    )
 
 
 def main() -> int:
@@ -73,7 +78,7 @@ def main() -> int:
                     "byEvents": False,
                     "base64": False,
                     "headers": {"webhook-secret": settings.whatsapp_webhook_secret},
-                    "events": ["MESSAGES_UPSERT"],
+                    "events": ["MESSAGES_UPSERT", "QRCODE_UPDATED", "CONNECTION_UPDATE"],
                 }
             },
         )
@@ -83,7 +88,8 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 1
-        print(f"Webhook registrado: POST {webhook_url} (evento MESSAGES_UPSERT).")
+        print(f"Webhook registrado: POST {webhook_url} (eventos MESSAGES_UPSERT, QRCODE_UPDATED, CONNECTION_UPDATE).")
+        print("QR de pareamento: GET /api/webhooks/evolution/qrcode no backend.")
 
     print("\nPróximos passos:")
     print("  1) Gere o QR Code e pareie o WhatsApp:")

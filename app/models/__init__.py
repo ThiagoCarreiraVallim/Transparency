@@ -9,9 +9,11 @@ from app.scraper.models import (
     ExpenseStaging,
     ExtractionCheckpoint,
     ExtractionRun,
+    FolhaStaging,
     LicitacaoStaging,
     RawExtraction,
     ReceitaStaging,
+    RemuneracaoStaging,
 )
 
 __all__ = [
@@ -25,7 +27,9 @@ __all__ = [
     "ExpenseStaging",
     "ExtractionCheckpoint",
     "ExtractionRun",
+    "FolhaStaging",
     "LicitacaoStaging",
     "RawExtraction",
     "ReceitaStaging",
+    "RemuneracaoStaging",
 ]

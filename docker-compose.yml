@@ -30,15 +30,16 @@ services:
       retries: 10
 
   evolution-api:
+    # host: contêiner compartilha a rede do host — webhook entrega em
+    # localhost:8000 sem depender de regras de firewall (ufw bloqueava).
+    network_mode: host
     # Imagem oficial da Evolution API (namespace atual no Docker Hub; os antigos
     # atendai/ e evoap/ estão privados/inexistentes)
-    image: evoapicloud/evolution-api:v2.2.3
-    ports:
-      - "127.0.0.1:8081:8080"
+    image: evoapicloud/evolution-api:latest
     environment:
       DATABASE_ENABLED: "true"
       DATABASE_PROVIDER: postgresql
-      DATABASE_CONNECTION_URI: postgresql://transparency:${POSTGRES_PASSWORD:-transparency}@db:5432/evolution
+      DATABASE_CONNECTION_URI: postgresql://transparency:${POSTGRES_PASSWORD:-transparency}@localhost:5433/evolution
       AUTHENTICATION_API_TYPE: apikey
       AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:-transparencia-local}
       CONFIG_SESSION_PHONE_CLIENT: Transparencia Sinop
