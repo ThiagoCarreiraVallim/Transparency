@@ -1,0 +1,1 @@
+"""Relatórios suportados pelo scraper."""

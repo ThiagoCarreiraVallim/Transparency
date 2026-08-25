@@ -1,0 +1,24 @@
+{
+  "gxProps": [
+    {
+      "CmpContext": "",
+      "IsMasterPage": "false",
+      "TB_GRID": {
+        "Caption": "<table id=\"example\" class=\"tablePrincipal\"><thead><tr><th>Codigo do cargo</th><th>Nome do cargo</th><th>Situação do cargo</th><th></th></tr></thead><tbody><tr><td>7</td><td>VEREADOR</td><td>Ativo</td><td><a href=\"javascript:window.open('tabela_remuneracao_detalhe_v2?9001','blank','width=650, height=350')\"><i class=\"fa fa-search\" title=\"Visualizar detalhes\"></i></a></td></tr><tr><td>N/D</td><td>CARGO &amp; FUNÇÃO SEM CÓDIGO</td><td></td><td><a href=\"javascript:window.open('tabela_remuneracao_detalhe_v2?9003','blank','width=650, height=350')\"></i></a></td></tr><tr><td>12</td><td>VEREADOR</td><td>Extinto</td><td><a href=\"javascript:window.open('tabela_remuneracao_detalhe_v2?9002','blank','width=650, height=350')\"><i class=\"fa fa-search\" title=\"Visualizar detalhes\"></i></a></td></tr><tr><td>13</td><td>  ESPAÇOS   DUPLOS  </td><td>Ativo</td><td><a href=\"javascript:window.open('tabela_remuneracao_detalhe_v2?99999999','blank','width=650, height=350')\"></i></a></td></tr><tr><td>14</td><td>CARGO SEM LINK</td><td>Extinto</td><td></td></tr></tbody></table>"
+      }
+    }
+  ],
+  "gxValues": [
+    {
+      "CmpContext": "",
+      "IsMasterPage": "false",
+      "AV19unidade_gestora_id": "6",
+      "AV21cargo_status": "0",
+      "AV9qtd_por_pagina": "150",
+      "AV14descricao": "",
+      "AV13total_registros": "3",
+      "AV7pagina_atual": "1",
+      "AV8qtd_paginas_disponiveis": "1"
+    }
+  ]
+}

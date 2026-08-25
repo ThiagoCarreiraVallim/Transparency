@@ -1,0 +1,49 @@
+# Compose de PRODUÇÃO para Dokploy/VPS.
+#
+# O Postgres e o Redis são serviços criados no próprio Dokploy (mesma rede);
+# este compose sobe apenas a aplicação e a Evolution API.
+#
+# Pré-requisitos (docs/deploy-dokploy.md tem o passo a passo):
+#   - Postgres com extensão disponível e database criado
+#   - .env de produção preenchido (APP_ENV=prod faz fail-fast das chaves)
+#   - 1 réplica apenas quando SCRAPER_ENABLED=true (scheduler single-writer)
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Dentro da rede do Dokploy os hosts são os nomes dos serviços criados lá.
+      # Ajuste conforme os nomes que você deu ao Postgres/Redis no Dokploy.
+      DATABASE_URL: ${DATABASE_URL:?informe DATABASE_URL}
+      AGENT_DATABASE_URL: ${AGENT_DATABASE_URL:?informe AGENT_DATABASE_URL (role agente_ro)}
+      REDIS_URL: ${REDIS_URL:?informe REDIS_URL}
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  evolution-api:
+    image: evoapicloud/evolution-api:v2.2.3
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@${POSTGRES_HOST:?}:5432/evolution
+      AUTHENTICATION_API_TYPE: apikey
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?informe EVOLUTION_API_KEY}
+      CONFIG_SESSION_PHONE_CLIENT: Transparencia Sinop
+      CACHE_REDIS_ENABLED: "false"
+      CACHE_LOCAL_ENABLED: "true"
+    volumes:
+      - evolution_instances:/evolution/instances
+
+volumes:
+  evolution_instances:

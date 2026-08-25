@@ -1,0 +1,44 @@
+{
+  "gxProps": [
+    {
+      "CmpContext": "",
+      "IsMasterPage": "false",
+      "TB_GRID": {
+        "Caption": "<table id=\"example\" class=\"tablePrincipal\"><thead><tr><th>Nome</th><th>Cargo</th><th>Total Proventos</th><th>Total Descontos</th><th>Valor Líquido</th><th>Status</th><th></th></tr></thead><tbody><tr><td>VEREADOR TESTE DA SILVA</td><td>VEREADOR</td><td>         21.326,70</td><td>          4.617,68</td><td>         16.709,02</td><td>Exercício</td><td><a href=\"javascript:window.open('folha_pagamento_detalhe_v2?926,9000001,70001,100','blank','width=900, height=350')\"><i class=\"fa fa-search\" title=\"Visualizar detalhes\"></i></a></td></tr><tr><td>SERVIDOR NEGATIVO</td><td>AUXILIAR</td><td>R$ -1.234,56</td><td></td><td>0</td><td></td><td><a href=\"javascript:window.open('folha_pagamento_detalhe_v2?926,9000002,70002,200','blank','width=900, height=350')\"></i></a></td></tr><tr><td>SEM LINK DE DETALHE</td><td>VEREADOR</td><td>         10.000,00</td><td>          1.000,00</td><td>          9.000,00</td><td>Exonerado</td><td></td></tr><tr><td>MATRICULA AUSENTE</td><td>ASSESSOR</td><td>          5.000,50</td><td>            500,25</td><td>          4.500,25</td><td>Férias</td><td><a href=\"javascript:window.open('folha_pagamento_detalhe_v2?926,9000003,70003','blank','width=900, height=350')\"></i></a></td></tr></tbody></table>"
+      }
+    }
+  ],
+  "gxValues": [
+    {
+      "CmpContext": "",
+      "IsMasterPage": "false",
+      "AV31unidade_gestora_id": "6",
+      "AV32mostra_proventos_descontos": "",
+      "AV36DescFolhafechada": "",
+      "AV37DescFolhaPaga": "",
+      "AV35data_atualizacao": "26/08/2026",
+      "AV5competencia_id": "926",
+      "AV30servidor_forma_cont_id_filtro": "0",
+      "AV21sdt_folha_pagamento_item": {
+        "servidor_id": 70001,
+        "servidor_matricula": 100,
+        "servidor_pessoa_nome": "VEREADOR TESTE DA SILVA",
+        "servidor_cargo_desc": "VEREADOR",
+        "servidor_data_posse": "0000-00-00",
+        "servidor_data_exoneracao": "0000-00-00",
+        "servidor_total_proventos": 21326.7,
+        "servidor_total_descontos": 4617.68,
+        "folha_mensal_id": 9000001,
+        "servidor_secretaria_id": 0,
+        "servidor_secretaria_desc": "",
+        "servidor_departamento_id": 0,
+        "servidor_departamento_desc": "",
+        "servidor_total_liquido": 16709.02,
+        "servidor_lotacao_id": 0,
+        "servidor_lotacao_desc": "",
+        "folha_descricao": "",
+        "servidor_status": 3
+      }
+    }
+  ]
+}
